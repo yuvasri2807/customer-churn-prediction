@@ -1,0 +1,6 @@
+services:
+  churn-api:
+    build: .
+    container_name: churn-compose-api
+    ports:
+      - "5001:5000"
