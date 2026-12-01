@@ -8,14 +8,18 @@ from datetime import datetime
 
 import joblib
 import pandas as pd
+import numpy as np
 import matplotlib.pyplot as plt
 
 from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.inspection import permutation_importance
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 
 from sklearn.linear_model import LogisticRegression
+from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 
 from sklearn.metrics import (
@@ -130,6 +134,12 @@ preprocessor = ColumnTransformer(
 # 7. DEFINE MODELS
 # ============================================================
 
+# Baseline model
+baseline_model = DummyClassifier(
+    strategy="most_frequent"
+)
+
+# Machine learning models
 models = {
     "Logistic Regression": LogisticRegression(
         max_iter=2000,
@@ -147,6 +157,76 @@ models = {
     )
 }
 
+# ============================================================
+# 7A. CROSS-VALIDATION WITH THRESHOLD OPTIMIZATION
+# ============================================================
+
+print("\n" + "=" * 70)
+print("5-FOLD CROSS-VALIDATION")
+print("=" * 70)
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+cv_results = []
+
+thresholds = np.arange(0.20, 0.81, 0.05)
+
+for name, classifier in models.items():
+
+    if name == "Dummy Baseline":
+        continue
+
+    cv_pipeline = Pipeline(
+        steps=[
+            ("preprocessor", preprocessor),
+            ("classifier", classifier)
+        ]
+    )
+
+    probabilities = cross_val_predict(
+        cv_pipeline,
+        X_train,
+        y_train,
+        cv=cv,
+        method="predict_proba",
+        n_jobs=-1
+    )[:, 1]
+
+    best_cv_f1 = 0
+    best_cv_threshold = 0.5
+
+    for threshold in thresholds:
+
+        predictions = (
+            probabilities >= threshold
+        ).astype(int)
+
+        score = f1_score(
+            y_train,
+            predictions
+        )
+
+        if score > best_cv_f1:
+            best_cv_f1 = score
+            best_cv_threshold = threshold
+
+    cv_results.append({
+        "Model": name,
+        "Best Threshold": best_cv_threshold,
+        "Cross-Validation F1": best_cv_f1
+    })
+
+    print(
+        f"{name}: "
+        f"Best Threshold = {best_cv_threshold:.2f}, "
+        f"F1 = {best_cv_f1:.4f}"
+    )
+
+cv_results_df = pd.DataFrame(cv_results)
 
 # ============================================================
 # 8. TRAIN AND COMPARE MODELS
@@ -154,6 +234,10 @@ models = {
 
 results = []
 trained_models = {}
+
+# ------------------------------------------------------------
+# Train and evaluate real machine learning models
+# ------------------------------------------------------------
 
 for name, classifier in models.items():
 
@@ -222,9 +306,62 @@ for name, classifier in models.items():
     trained_models[name] = model
 
 
+# ------------------------------------------------------------
+# Train and evaluate baseline model
+# ------------------------------------------------------------
+
+print("\nTraining: Dummy Baseline")
+
+baseline_pipeline = Pipeline(
+    steps=[
+        ("preprocessor", preprocessor),
+        ("classifier", baseline_model)
+    ]
+)
+
+baseline_pipeline.fit(X_train, y_train)
+
+# Baseline predictions
+y_baseline_pred = baseline_pipeline.predict(X_val)
+
+baseline_accuracy = accuracy_score(
+    y_val,
+    y_baseline_pred
+)
+
+baseline_precision = precision_score(
+    y_val,
+    y_baseline_pred,
+    zero_division=0
+)
+
+baseline_recall = recall_score(
+    y_val,
+    y_baseline_pred,
+    zero_division=0
+)
+
+baseline_f1 = f1_score(
+    y_val,
+    y_baseline_pred,
+    zero_division=0
+)
+
+results.append({
+    "Model": "Dummy Baseline",
+    "Accuracy": baseline_accuracy,
+    "Precision": baseline_precision,
+    "Recall": baseline_recall,
+    "F1 Score": baseline_f1,
+    "ROC-AUC": None,
+    "PR-AUC": None
+})
+
+
 # ============================================================
 # 9. MODEL COMPARISON
-# =============================================================
+# ============================================================
+
 results_df = pd.DataFrame(results)
 
 print("\n" + "=" * 70)
@@ -239,51 +376,55 @@ print(
 )
 
 # ============================================================
-# 10. SELECT BEST MODEL
+# 10. THRESHOLD OPTIMIZATION FOR ALL MODELS
 # ============================================================
-
-# Select the model with the highest recall
-best_model_name = results_df.loc[
-    results_df["Recall"].idxmax(),
-    "Model"
-]
-
-best_model = trained_models[best_model_name]
-
-print("\nSelected model:", best_model_name)
-
-
-# ============================================================
-# 11. THRESHOLD OPTIMIZATION
-# ============================================================
-
-y_val_probability = best_model.predict_proba(X_val)[:, 1]
 
 thresholds = [
     0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,
     0.55, 0.60, 0.65, 0.70, 0.75, 0.80
 ]
 
-threshold_results = []
+all_threshold_results = []
 
-for threshold in thresholds:
-    y_val_pred = (y_val_probability >= threshold).astype(int)
+for name, model in trained_models.items():
 
-    threshold_results.append({
-        "Threshold": threshold,
-        "Precision": precision_score(y_val, y_val_pred, zero_division=0),
-        "Recall": recall_score(y_val, y_val_pred, zero_division=0),
-        "F1 Score": f1_score(y_val, y_val_pred, zero_division=0)
-    })
+    print("\nOptimizing threshold for:", name)
 
-threshold_df = pd.DataFrame(threshold_results)
+    y_val_probability = model.predict_proba(X_val)[:, 1]
+
+    for threshold in thresholds:
+
+        y_val_pred = (
+            y_val_probability >= threshold
+        ).astype(int)
+
+        all_threshold_results.append({
+            "Model": name,
+            "Threshold": threshold,
+            "Precision": precision_score(
+                y_val, y_val_pred, zero_division=0
+            ),
+            "Recall": recall_score(
+                y_val, y_val_pred, zero_division=0
+            ),
+            "F1 Score": f1_score(
+                y_val, y_val_pred, zero_division=0
+            )
+        })
+
+
+# ============================================================
+# 11. COMPARE ALL MODEL-THRESHOLD COMBINATIONS
+# ============================================================
+
+all_threshold_df = pd.DataFrame(all_threshold_results)
 
 print("\n" + "=" * 70)
-print("THRESHOLD COMPARISON")
+print("MODEL AND THRESHOLD COMPARISON")
 print("=" * 70)
 
 print(
-    threshold_df.to_string(
+    all_threshold_df.to_string(
         index=False,
         float_format=lambda x: f"{x:.4f}"
     )
@@ -291,33 +432,65 @@ print(
 
 
 # ============================================================
-# 12. SELECT BEST THRESHOLD
+# 12. SELECT BEST MODEL AND THRESHOLD
 # ============================================================
 
-best_threshold = threshold_df.loc[
-    threshold_df["F1 Score"].idxmax(),
-    "Threshold"
+best_result = all_threshold_df.loc[
+    all_threshold_df["F1 Score"].idxmax()
 ]
 
-print("\nSelected threshold:", best_threshold)
+best_model_name = best_result["Model"]
+
+best_model = trained_models[best_model_name]
+
+best_threshold = best_result["Threshold"]
+
+# Keep only the selected model's threshold results
+threshold_df = all_threshold_df[
+    all_threshold_df["Model"] == best_model_name
+].copy()
+
+print("\nSelected model:", best_model_name)
+print("Selected threshold:", best_threshold)
+print("Validation precision:", best_result["Precision"])
+print("Validation recall:", best_result["Recall"])
+print("Validation F1 score:", best_result["F1 Score"])
+
 
 # ============================================================
 # 13. FINAL TEST EVALUATION
 # ============================================================
 
+# Predict churn probabilities using the selected model
 y_test_probability = best_model.predict_proba(X_test)[:, 1]
 
+# Apply the selected threshold
 y_test_pred = (
     y_test_probability >= best_threshold
 ).astype(int)
 
+# Calculate test metrics
 test_accuracy = accuracy_score(y_test, y_test_pred)
-test_precision = precision_score(y_test, y_test_pred, zero_division=0)
-test_recall = recall_score(y_test, y_test_pred, zero_division=0)
-test_f1 = f1_score(y_test, y_test_pred, zero_division=0)
-test_roc_auc = roc_auc_score(y_test, y_test_probability)
-test_pr_auc = average_precision_score(y_test, y_test_probability)
 
+test_precision = precision_score(
+    y_test, y_test_pred, zero_division=0
+)
+
+test_recall = recall_score(
+    y_test, y_test_pred, zero_division=0
+)
+
+test_f1 = f1_score(
+    y_test, y_test_pred, zero_division=0
+)
+
+test_roc_auc = roc_auc_score(
+    y_test, y_test_probability
+)
+
+test_pr_auc = average_precision_score(
+    y_test, y_test_probability
+)
 
 # ============================================================
 # 14. DISPLAY FINAL RESULTS
@@ -378,6 +551,110 @@ model_data = {
 
 joblib.dump(model_data, "model/churn_model.pkl")
 
+# ============================================================
+# 16. FEATURE IMPORTANCE
+# ============================================================
+
+feature_importance = best_model.named_steps["classifier"].feature_importances_
+
+feature_names = best_model.named_steps["preprocessor"].get_feature_names_out()
+
+importance_df = pd.DataFrame({
+    "Feature": feature_names,
+    "Importance": feature_importance
+})
+
+importance_df = importance_df.sort_values(
+    by="Importance",
+    ascending=False
+)
+
+print("\nTop 15 Important Features:")
+print(importance_df.head(15))
+
+# ============================================================
+# 17. FEATURE IMPORTANCE VISUALIZATION
+# ============================================================
+
+top_features = importance_df.head(15).sort_values(
+    by="Importance",
+    ascending=True
+)
+
+plt.figure(figsize=(10, 7))
+
+plt.barh(
+    top_features["Feature"],
+    top_features["Importance"]
+)
+
+plt.xlabel("Importance")
+plt.ylabel("Features")
+plt.title("Top 15 Features Influencing Customer Churn")
+
+plt.tight_layout()
+
+plt.savefig("model/feature_importance.png")
+
+plt.show()
+
+print("Feature importance chart saved!")
+
+
+# ============================================================
+# 18. PERMUTATION FEATURE IMPORTANCE
+# ============================================================
+
+perm_result = permutation_importance(
+    best_model,
+    X_val,
+    y_val,
+    n_repeats=10,
+    random_state=42,
+    scoring="roc_auc",
+    n_jobs=-1
+)
+
+permutation_df = pd.DataFrame({
+    "Feature": X_val.columns,
+    "Importance": perm_result.importances_mean
+})
+
+permutation_df = permutation_df.sort_values(
+    by="Importance",
+    ascending=False
+)
+
+print("\nTop 15 Permutation Important Features:")
+print(permutation_df.head(15).to_string(index=False))
+
+# ============================================================
+# 19. PERMUTATION IMPORTANCE VISUALIZATION
+# ============================================================
+
+top_permutation = permutation_df.head(15).sort_values(
+    by="Importance",
+    ascending=True
+)
+
+plt.figure(figsize=(10, 7))
+
+plt.barh(
+    top_permutation["Feature"],
+    top_permutation["Importance"]
+)
+
+plt.xlabel("Decrease in ROC-AUC")
+plt.ylabel("Features")
+plt.title("Permutation Feature Importance")
+
+plt.tight_layout()
+
+plt.savefig("model/permutation_importance.png")
+
+plt.show()
+
+print("Permutation importance chart saved!")
 
 # ============================================================
 # 16. SAVE MODEL METADATA

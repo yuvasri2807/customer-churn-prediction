@@ -1,13 +1,13 @@
 {
-    "model_name": "Logistic Regression",
-    "threshold": 0.65,
+    "model_name": "Gradient Boosting",
+    "threshold": 0.35,
     "test_metrics": {
-        "accuracy": 0.7714691270404542,
-        "precision": 0.5588235294117647,
-        "recall": 0.660427807486631,
-        "f1_score": 0.6053921568627451,
-        "roc_auc": 0.8320571443333591,
-        "pr_auc": 0.6233838590904764
+        "accuracy": 0.7735982966643009,
+        "precision": 0.5607064017660044,
+        "recall": 0.679144385026738,
+        "f1_score": 0.6142684401451027,
+        "roc_auc": 0.8291340515125682,
+        "pr_auc": 0.6279408162729594
     },
     "training_data": {
         "training_rows": 4225,
@@ -15,6 +15,6 @@
         "testing_rows": 1409,
         "features": 19
     },
-    "created_at": "2026-12-01T14:19:50.353467",
+    "created_at": "2026-12-01T15:53:30.885739",
     "random_state": 42
 }
