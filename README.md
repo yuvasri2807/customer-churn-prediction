@@ -4,6 +4,13 @@ An end-to-end machine learning application that predicts whether a telecommunica
 
 The selected Gradient Boosting model is integrated with a Flask REST API and an interactive web dashboard. The application also includes Docker containerization, automated API testing, and GitHub Actions continuous integration.
 
+## Live Demo
+
+- **Live Dashboard:** https://customer-churn-prediction-my-websit.vercel.app/
+- **Live API:** https://customer-churn-prediction-lac.vercel.app/
+- **API Health Check:** https://customer-churn-prediction-lac.vercel.app/health
+- **GitHub Repository:** https://github.com/yuvasri2807/customer-churn-prediction
+
 ## Features
 
 - Exploratory Data Analysis (EDA)
@@ -26,18 +33,27 @@ The selected Gradient Boosting model is integrated with a Flask REST API and an 
 - Docker Compose application management
 - Automated API testing using Pytest
 - GitHub Actions continuous integration
+- Cloud deployment using Vercel
 
 ## Project Structure
 
 ```text
 customer-churn-ml/
+│
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
+│
+├── api/
+│   └── index.py
+│
 ├── app/
+│   ├── __init__.py
 │   └── app.py
+│
 ├── data/
 │   └── Telco-Customer-Churn.csv
+│
 ├── model/
 │   ├── churn_model.pkl
 │   ├── model_metadata.json
@@ -46,19 +62,24 @@ customer-churn-ml/
 │   ├── confusion_matrix.png
 │   ├── feature_importance.png
 │   └── permutation_importance.png
+│
 ├── my-website/
 │   └── index.html
+│
 ├── src/
 │   ├── data_check.py
 │   ├── eda.py
 │   ├── preprocess.py
 │   └── train.py
+│
 ├── tests/
 │   └── test_api.py
+│
 ├── Dockerfile
 ├── compose.yaml
 ├── requirements.txt
 ├── pytest.ini
+├── vercel.json
 └── README.md
 ```
 
@@ -66,14 +87,16 @@ customer-churn-ml/
 
 The project uses the Telco Customer Churn dataset, which contains telecommunications customer information and their service subscription details.
 
-**Dataset characteristics:**
+### Dataset Characteristics
 
-- Total records: 7,043
-- Original columns: 21
-- Categorical columns: 15
-- Numerical columns: 4
-- Features used: 19
-- Target variable: Churn
+| Description | Value |
+|---|---:|
+| Total records | 7,043 |
+| Original columns | 21 |
+| Categorical columns | 15 |
+| Numerical columns | 4 |
+| Features used | 19 |
+| Target variable | Churn |
 
 The dataset contains customer demographics, account information, subscribed services, contract types, payment methods, monthly charges, total charges, and customer tenure.
 
@@ -94,7 +117,7 @@ The project follows an end-to-end machine learning workflow.
 9. **Model Persistence:** Saves the selected model and optimized threshold using Joblib.
 10. **Application Integration:** Connects the trained model to a Flask API and interactive dashboard.
 
-### Dataset Splitting
+## Dataset Splitting
 
 | Dataset | Records |
 |---|---:|
@@ -137,15 +160,19 @@ The threshold is selected based on the highest F1-score on the validation datase
 
 ### Selected Model
 
-- Model: Gradient Boosting
-- Optimized threshold: 0.35
-- Validation precision: 58.59%
-- Validation recall: 71.12%
-- Validation F1-score: 64.25%
+| Parameter | Value |
+|---|---|
+| Model | Gradient Boosting |
+| Optimized threshold | 0.35 |
+| Validation precision | 58.59% |
+| Validation recall | 71.12% |
+| Validation F1-score | 64.25% |
 
 **Classification rule:**
 
-`churn_probability >= 0.35`
+```python
+churn_probability >= 0.35
+```
 
 Customers with a predicted churn probability greater than or equal to 0.35 are classified as likely to churn.
 
@@ -168,9 +195,11 @@ The selected Gradient Boosting model is evaluated using the independent test dat
 
 The evaluation considers both classification performance and the model's ability to distinguish between customers who churn and those who do not.
 
-Accuracy measures overall prediction correctness. Precision measures how many predicted churn customers actually churned. Recall measures how many actual churn customers were identified. F1-score balances precision and recall.
-
-ROC-AUC and PR-AUC provide additional evaluation across different classification thresholds.
+- **Accuracy:** Measures overall prediction correctness.
+- **Precision:** Measures how many predicted churn customers actually churned.
+- **Recall:** Measures how many actual churn customers were identified.
+- **F1-score:** Balances precision and recall.
+- **ROC-AUC and PR-AUC:** Provide additional evaluation across different classification thresholds.
 
 ## Feature Importance
 
@@ -178,8 +207,8 @@ Feature importance analysis is performed to understand which customer attributes
 
 Two approaches are used:
 
-- Model-based feature importance
-- Permutation feature importance
+1. Model-based feature importance
+2. Permutation feature importance
 
 The important features identified through permutation importance include:
 
@@ -242,6 +271,10 @@ The dashboard allows users to enter customer details and submit them to the Flas
 
 It displays the predicted churn result and churn probability based on the trained machine learning model.
 
+### Live Dashboard
+
+https://customer-churn-prediction-my-websit.vercel.app/
+
 ## Docker Deployment
 
 The application is containerized using Docker and managed using Docker Compose.
@@ -272,7 +305,7 @@ docker compose logs
 docker compose down
 ```
 
-### Application URLs
+### Local Application URLs
 
 | Component | URL |
 |---|---|
@@ -280,11 +313,29 @@ docker compose down
 | API | http://localhost:5001 |
 | Health Check | http://localhost:5001/health |
 
+## Cloud Deployment
+
+The application is deployed using Vercel.
+
+The Flask REST API and the interactive dashboard are deployed as separate Vercel projects connected to the same GitHub repository.
+
+### Deployment URLs
+
+| Component | URL |
+|---|---|
+| Live Dashboard | https://customer-churn-prediction-my-websit.vercel.app/ |
+| Live API | https://customer-churn-prediction-lac.vercel.app/ |
+| API Health Check | https://customer-churn-prediction-lac.vercel.app/health |
+
+The dashboard communicates with the deployed Flask API to submit customer information and receive churn predictions.
+
+GitHub integration enables automatic deployment when updated code is pushed to the connected repository.
+
 ## Automated API Testing
 
 The Flask API is tested using Pytest.
 
-Test file: `tests/test_api.py`
+**Test file:** `tests/test_api.py`
 
 The test suite covers:
 
@@ -321,9 +372,11 @@ pytest tests/test_api.py -v
 
 GitHub Actions is used to automate API testing.
 
-Workflow file: `.github/workflows/tests.yml`
+**Workflow file:** `.github/workflows/tests.yml`
 
 The workflow runs the automated test suite when changes are pushed to the GitHub repository.
+
+This helps verify application functionality and identify errors during development.
 
 ## Performance Decisions
 
@@ -347,8 +400,8 @@ The workflow runs the automated test suite when changes are pushed to the GitHub
 - Experiment with additional machine learning algorithms.
 - Improve model performance through hyperparameter tuning.
 - Add model monitoring and drift detection.
-- Deploy the application to a cloud platform.
 - Improve dashboard visualizations and reporting.
+- Explore additional cloud deployment and scalability options.
 
 ## Technology Stack
 
@@ -361,7 +414,7 @@ The workflow runs the automated test suite when changes are pushed to the GitHub
 | Model Persistence | Joblib |
 | Backend | Flask, Flask-CORS |
 | Frontend | HTML, CSS, JavaScript |
-| Deployment | Docker, Docker Compose, Gunicorn |
+| Deployment | Docker, Docker Compose, Vercel, Gunicorn |
 | Testing | Pytest |
 | Version Control | Git, GitHub |
 | Continuous Integration | GitHub Actions |
