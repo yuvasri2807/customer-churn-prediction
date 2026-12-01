@@ -1,6 +1,22 @@
+
 services:
   churn-api:
     build: .
     container_name: churn-compose-api
     ports:
       - "5001:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  churn-dashboard:
+    build: ./my-website
+    container_name: churn-dashboard
+    ports:
+      - "8000:80"
+    depends_on:
+      churn-api:
+        condition: service_healthy

@@ -1,0 +1,28 @@
+
+$body = @{
+    gender = "Female"
+    SeniorCitizen = 0
+    Partner = "Yes"
+    Dependents = "No"
+    tenure = 12
+    PhoneService = "Yes"
+    MultipleLines = "No"
+    InternetService = "Fiber optic"
+    OnlineSecurity = "No"
+    OnlineBackup = "Yes"
+    DeviceProtection = "No"
+    TechSupport = "No"
+    StreamingTV = "Yes"
+    StreamingMovies = "No"
+    Contract = "Month-to-month"
+    PaperlessBilling = "Yes"
+    PaymentMethod = "Electronic check"
+    MonthlyCharges = 85.5
+    TotalCharges = 1026.0
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:5001/predict" `
+    -Method Post `
+    -Body $body `
+    -ContentType "application/json" | Format-List

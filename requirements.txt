@@ -1,4 +1,7 @@
-flask
+Flask
 pandas
 scikit-learn
 joblib
+gunicorn
+pytest
+flask-cors

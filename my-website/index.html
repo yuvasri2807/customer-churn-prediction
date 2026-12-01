@@ -1,10 +1,479 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>My Docker Website</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Churn Prediction</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 35px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #172554;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #93c5fd;
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 25px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #result {
+            display: none;
+        }
+
+        .prediction {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .churn {
+            color: #dc2626;
+        }
+
+        .no-churn {
+            color: #16a34a;
+        }
+
+        .probability {
+            font-size: 17px;
+            margin-bottom: 12px;
+        }
+
+        .progress {
+            height: 13px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #2563eb;
+            transition: width 0.5s;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .error {
+            display: none;
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 7px;
+            margin-top: 15px;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            padding: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 23px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>My webpage updated without rebuilding Docker!</h1>
-    <p>This webpage is stored on my computer.</p>
+
+<div class="container">
+
+    <header>
+        <h1>Customer Churn Prediction</h1>
+        <p>Machine Learning powered customer retention analysis.
+           Enter customer details to predict the likelihood of churn.</p>
+    </header>
+
+    <form id="customerForm">
+
+        <div class="card">
+            <h2>Customer Information</h2>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>Gender</label>
+                    <select name="gender">
+                        <option>Female</option>
+                        <option>Male</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Senior Citizen</label>
+                    <select name="SeniorCitizen">
+                        <option value="0">No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Partner</label>
+                    <select name="Partner">
+                        <option>Yes</option>
+                        <option>No</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Dependents</label>
+                    <select name="Dependents">
+                        <option>No</option>
+                        <option>Yes</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Tenure (Months)</label>
+                    <input type="number" name="tenure" min="0" max="100" value="12" required>
+                </div>
+
+                <div class="field">
+                    <label>Phone Service</label>
+                    <select name="PhoneService">
+                        <option>Yes</option>
+                        <option>No</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Multiple Lines</label>
+                    <select name="MultipleLines">
+                        <option>No</option>
+                        <option>Yes</option>
+                        <option>No phone service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Internet Service</label>
+                    <select name="InternetService">
+                        <option>Fiber optic</option>
+                        <option>DSL</option>
+                        <option>No</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Online Security</label>
+                    <select name="OnlineSecurity">
+                        <option>No</option>
+                        <option>Yes</option>
+                        <option>No internet service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Online Backup</label>
+                    <select name="OnlineBackup">
+                        <option>Yes</option>
+                        <option>No</option>
+                        <option>No internet service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Device Protection</label>
+                    <select name="DeviceProtection">
+                        <option>No</option>
+                        <option>Yes</option>
+                        <option>No internet service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Tech Support</label>
+                    <select name="TechSupport">
+                        <option>No</option>
+                        <option>Yes</option>
+                        <option>No internet service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Streaming TV</label>
+                    <select name="StreamingTV">
+                        <option>Yes</option>
+                        <option>No</option>
+                        <option>No internet service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Streaming Movies</label>
+                    <select name="StreamingMovies">
+                        <option>No</option>
+                        <option>Yes</option>
+                        <option>No internet service</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Contract</label>
+                    <select name="Contract">
+                        <option>Month-to-month</option>
+                        <option>One year</option>
+                        <option>Two year</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Paperless Billing</label>
+                    <select name="PaperlessBilling">
+                        <option>Yes</option>
+                        <option>No</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Payment Method</label>
+                    <select name="PaymentMethod">
+                        <option>Electronic check</option>
+                        <option>Mailed check</option>
+                        <option>Bank transfer (automatic)</option>
+                        <option>Credit card (automatic)</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Monthly Charges</label>
+                    <input type="number" name="MonthlyCharges"
+                           min="0" step="0.01" value="85.5" required>
+                </div>
+
+                <div class="field">
+                    <label>Total Charges</label>
+                    <input type="number" name="TotalCharges"
+                           min="0" step="0.01" value="1026" required>
+                </div>
+
+            </div>
+
+            <button type="submit" id="predictButton">
+                Predict Customer Churn
+            </button>
+
+            <div class="error" id="error"></div>
+        </div>
+
+    </form>
+
+    <div class="card" id="result">
+        <h2>Prediction Results</h2>
+
+        <div class="prediction" id="prediction"></div>
+
+        <div class="probability">
+            Churn Probability:
+            <strong id="probability"></strong>
+        </div>
+
+        <div class="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <p class="message" id="threshold"></p>
+        <p class="message" id="explanation"></p>
+    </div>
+
+    <footer>
+        Customer Churn Prediction | Machine Learning Project
+    </footer>
+
+</div>
+
+<script>
+    const form = document.getElementById("customerForm");
+    const button = document.getElementById("predictButton");
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const customer = {};
+
+        for (const [key, value] of formData.entries()) {
+            customer[key] = value;
+        }
+
+        customer.SeniorCitizen = Number(customer.SeniorCitizen);
+        customer.tenure = Number(customer.tenure);
+        customer.MonthlyCharges = Number(customer.MonthlyCharges);
+        customer.TotalCharges = Number(customer.TotalCharges);
+
+        const errorBox = document.getElementById("error");
+        const resultBox = document.getElementById("result");
+
+        errorBox.style.display = "none";
+        resultBox.style.display = "none";
+        button.disabled = true;
+        button.textContent = "Predicting...";
+
+        try {
+            const response = await fetch(
+                "http://127.0.0.1:5001/predict",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(customer)
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Prediction failed");
+            }
+
+            const percentage = data.churn_probability * 100;
+
+            const predictionElement =
+                document.getElementById("prediction");
+
+            predictionElement.textContent = data.prediction;
+
+            predictionElement.className =
+                "prediction " +
+                (data.prediction === "Churn" ? "churn" : "no-churn");
+
+            document.getElementById("probability").textContent =
+                percentage.toFixed(2) + "%";
+
+            document.getElementById("progressBar").style.width =
+                percentage + "%";
+
+            document.getElementById("threshold").textContent =
+                "Decision Threshold: " +
+                (data.threshold * 100).toFixed(0) + "%";
+
+            document.getElementById("explanation").textContent =
+                "The model predicts churn when the probability meets or exceeds the decision threshold.";
+
+            resultBox.style.display = "block";
+
+        } catch (error) {
+            errorBox.textContent = "Error: " + error.message;
+            errorBox.style.display = "block";
+        }
+
+        button.disabled = false;
+        button.textContent = "Predict Customer Churn";
+    });
+</script>
+
 </body>
 </html>
