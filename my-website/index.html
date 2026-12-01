@@ -192,8 +192,10 @@
 
     <header>
         <h1>Customer Churn Prediction</h1>
-        <p>Machine Learning powered customer retention analysis.
-           Enter customer details to predict the likelihood of churn.</p>
+        <p>
+            Machine Learning powered customer retention analysis.
+            Enter customer details to predict the likelihood of churn.
+        </p>
     </header>
 
     <form id="customerForm">
@@ -237,7 +239,14 @@
 
                 <div class="field">
                     <label>Tenure (Months)</label>
-                    <input type="number" name="tenure" min="0" max="100" value="12" required>
+                    <input
+                        type="number"
+                        name="tenure"
+                        min="0"
+                        max="72"
+                        value="12"
+                        required
+                    >
                 </div>
 
                 <div class="field">
@@ -349,14 +358,26 @@
 
                 <div class="field">
                     <label>Monthly Charges</label>
-                    <input type="number" name="MonthlyCharges"
-                           min="0" step="0.01" value="85.5" required>
+                    <input
+                        type="number"
+                        name="MonthlyCharges"
+                        min="0"
+                        step="0.01"
+                        value="85.5"
+                        required
+                    >
                 </div>
 
                 <div class="field">
                     <label>Total Charges</label>
-                    <input type="number" name="TotalCharges"
-                           min="0" step="0.01" value="1026" required>
+                    <input
+                        type="number"
+                        name="TotalCharges"
+                        min="0"
+                        step="0.01"
+                        value="1026"
+                        required
+                    >
                 </div>
 
             </div>
@@ -385,6 +406,7 @@
         </div>
 
         <p class="message" id="threshold"></p>
+
         <p class="message" id="explanation"></p>
     </div>
 
@@ -398,6 +420,10 @@
     const form = document.getElementById("customerForm");
     const button = document.getElementById("predictButton");
 
+    // Deployed Vercel API
+    const API_URL =
+        "https://customer-churn-prediction-lac.vercel.app/predict";
+
     form.addEventListener("submit", async function(event) {
         event.preventDefault();
 
@@ -408,6 +434,7 @@
             customer[key] = value;
         }
 
+        // Convert numeric values from strings to numbers
         customer.SeniorCitizen = Number(customer.SeniorCitizen);
         customer.tenure = Number(customer.tenure);
         customer.MonthlyCharges = Number(customer.MonthlyCharges);
@@ -418,20 +445,18 @@
 
         errorBox.style.display = "none";
         resultBox.style.display = "none";
+
         button.disabled = true;
         button.textContent = "Predicting...";
 
         try {
-            const response = await fetch(
-                "http://127.0.0.1:5001/predict",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(customer)
-                }
-            );
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(customer)
+            });
 
             const data = await response.json();
 
@@ -439,16 +464,22 @@
                 throw new Error(data.error || "Prediction failed");
             }
 
-            const percentage = data.churn_probability * 100;
+            const percentage =
+                data.churn_probability * 100;
 
             const predictionElement =
                 document.getElementById("prediction");
 
-            predictionElement.textContent = data.prediction;
+            predictionElement.textContent =
+                data.prediction;
 
             predictionElement.className =
                 "prediction " +
-                (data.prediction === "Churn" ? "churn" : "no-churn");
+                (
+                    data.prediction === "Churn"
+                        ? "churn"
+                        : "no-churn"
+                );
 
             document.getElementById("probability").textContent =
                 percentage.toFixed(2) + "%";
@@ -458,7 +489,8 @@
 
             document.getElementById("threshold").textContent =
                 "Decision Threshold: " +
-                (data.threshold * 100).toFixed(0) + "%";
+                (data.threshold * 100).toFixed(0) +
+                "%";
 
             document.getElementById("explanation").textContent =
                 "The model predicts churn when the probability meets or exceeds the decision threshold.";
@@ -466,7 +498,10 @@
             resultBox.style.display = "block";
 
         } catch (error) {
-            errorBox.textContent = "Error: " + error.message;
+
+            errorBox.textContent =
+                "Error: " + error.message;
+
             errorBox.style.display = "block";
         }
 
